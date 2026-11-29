@@ -690,7 +690,12 @@ dialog label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color
 dialog input[type=text], dialog input[type=url], dialog input[type=number], dialog select {
   padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; color: #111; background: #fff;
 }
-dialog .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+dialog .row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* Keep long menu text from stretching the window past a phone screen. */
+dialog form { grid-template-columns: minmax(0, 1fr); }
+dialog label, dialog .row2 > * { min-width: 0; }
+dialog select, dialog input[type=text], dialog input[type=url], dialog input[type=number] { width: 100%; min-width: 0; max-width: 100%; }
+@media (max-width: 420px) { dialog .row2 { grid-template-columns: minmax(0, 1fr); } }
 dialog .check { display: flex; align-items: center; gap: 8px; font-weight: 500; color: #222; }
 dialog .hint { font-size: 12px; color: #666; font-weight: 400; }
 dialog .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -730,7 +735,13 @@ kbd { background: #eee; border: 1px solid #ccc; border-bottom-width: 2px; border
   .clock { font-size: 18px; }
   .status { display: none; }
   .brand { font-size: 18px; }
-  .topbar { padding: 8px 16px; gap: 8px; }
+  /* Phones: logo + buttons stay on the first line; the holiday chip and clock wrap
+     below, so the settings button never gets pushed off the screen. */
+  .topbar { padding: 8px 16px; gap: 8px; flex-wrap: wrap; row-gap: 4px; }
+  .topbar .spacer { order: 1; }
+  .topbar .iconbtn { order: 2; flex: none; }
+  .topbar .holiday-chip { order: 3; }
+  .topbar .clock { order: 4; font-size: 16px; white-space: normal; }
   .cell .t { font-size: 15px; }
   .timebar { font-size: 14px; }
   .timebar .corner { font-size: 12px; }
