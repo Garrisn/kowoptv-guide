@@ -325,6 +325,7 @@ body .brand .logo, body .badge.solid, body .crawl .lbl, body .linkbtn { color: v
 /* Slot 1: details panel */
 .info.has-spot { grid-template-columns: 150px 1fr auto auto; }
 .kw-info { align-self: center; }
+html.no-ads .kw-spot, html.no-ads .kw-row { display: none !important; }
 
 /* Slot 2: banner rows in the channel grid */
 .row.kw-row { height: auto; justify-content: center; align-items: center; padding: 6px 0; }
@@ -847,7 +848,7 @@ kbd { background: #eee; border: 1px solid #ccc; border-bottom-width: 2px; border
     <label class="check"><input type="checkbox" id="fAuto"> Auto-scroll channels like a preview channel</label>
     <label class="check"><input type="checkbox" id="fCrawl"> Show "On Now" crawl</label>
     <label class="check"><input type="checkbox" id="f24"> 24-hour clock</label>
-    <label class="check"><input type="checkbox" id="fIdle"> Pop-up ad spam (windows that open after 11 seconds without interaction; the regular ad spots stay)</label>
+    <label class="check"><input type="checkbox" id="fIdle"> Show ads (the ad spots and the pop-up windows; untick to turn every ad off)</label>
     <details class="colors" id="colorBox">
       <summary>Colors</summary>
       <div class="cgrid" id="cgrid"></div>
@@ -916,8 +917,7 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 function winLen() {
-  const h = window.innerWidth < 760 ? Math.min(settings.hours, 1.5) : settings.hours;
-  return h * 3600000;
+  return settings.hours * 3600000;
 }
 function fmtTime(t, short) {
   const d = new Date(t);
@@ -1346,7 +1346,7 @@ function render() {
     state.dup = settings.autoscroll && inner.scrollHeight > box.clientHeight;
     if (state.dup) inner.innerHTML = rows + rows;
     // One ad spot, only after the whole channel list (never between channels).
-    if (ADS.length) inner.insertAdjacentHTML("beforeend", `<div class="row kw-row">${adFrame("grid", "kw-grid")}</div>`);
+    if (ADS.length && adsOn()) inner.insertAdjacentHTML("beforeend", `<div class="row kw-row">${adFrame("grid", "kw-grid")}</div>`);
   }
 
   updateNowLine();
@@ -1564,7 +1564,7 @@ function readForm() {
   settings.crawl = $("#fCrawl").checked;
   settings.h24 = $("#f24").checked;
   settings.idleAds = $("#fIdle").checked;
-  if (!settings.idleAds) document.querySelectorAll(".kw-idle").forEach((e) => e.remove());
+  applyAdsSetting();
   settings.colors = draftColors;
   saveSettings();
 }
@@ -1713,6 +1713,12 @@ window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTi
 
 
 /* ---------------- Parody ads ---------------- */
+// One setting turns every ad on or off: the three spots and the idle pop-ups.
+function adsOn() { return settings.idleAds !== false; }
+function applyAdsSetting() {
+  document.documentElement.classList.toggle("no-ads", !adsOn()); // on <html>: themes reset <body> classes
+  if (!adsOn()) document.querySelectorAll(".kw-idle").forEach((e) => e.remove());
+}
 // Spots live in spots/ (next to index.html) and are listed in spots/list.json:
 //   [{ "src": "spots/name.gif", "alt": "short description", "caption": "optional" }, ...]
 // Three slots each rotate every 6–10 s on their own timer; changes are kept at least
@@ -1797,8 +1803,12 @@ function scheduleAd(slot) {
 }
 // Called after every render, since the grid and details panel are rebuilt.
 function placeAds() {
-  if (!ADS.length) return;
   const info = $("#info");
+  if (!ADS.length || !adsOn()) {                   // ads turned off: no spot in the details panel
+    info.querySelector(".kw-info")?.remove();
+    info.classList.remove("has-spot");
+    return;
+  }
   if (!info.querySelector(".kw-info") && window.innerWidth >= 760) {
     info.insertAdjacentHTML("beforeend", adFrame("info", "kw-info"));
   }
@@ -1896,6 +1906,7 @@ setInterval(() => {
 }, 1000);
 
 /* ---------------- Boot ---------------- */
+applyAdsSetting();
 updateClock();
 render();
 requestAnimationFrame(tick);
