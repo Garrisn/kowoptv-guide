@@ -1062,6 +1062,14 @@ function epLabel(p) {
   }
   return p.epOn || "";
 }
+// Original air date from the schedule ("20041215", "2004-12-15" or just "2004").
+function airedText(d) {
+  const m = /^(\d{4})-?(\d{2})?-?(\d{2})?/.exec(d || "");
+  if (!m) return "";
+  if (!m[2]) return `Aired ${m[1]}`;
+  const dt = new Date(+m[1], +m[2] - 1, +(m[3] || 1));
+  return "Aired " + dt.toLocaleDateString([], m[3] ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", year: "numeric" });
+}
 function isMovie(p) { return p.cats.some((c) => /movie|film/i.test(c)); }
 
 /* ---------------- Data loading ---------------- */
@@ -1388,6 +1396,7 @@ function renderInfo() {
   if (movie && p.date) meta.push(`<span>${esc(p.date.slice(0, 4))}</span>`);
   const ep = epLabel(p);
   if (ep) meta.push(`<span>${esc(ep)}</span>`);
+  if (!movie && p.date) meta.push(`<span>${esc(airedText(p.date))}</span>`);
   if (p.rating) meta.push(`<span class="badge">${esc(p.rating)}</span>`);
   if (p.stars) meta.push(`<span>${esc(starText(p.stars))}</span>`);
   if (p.isNew) meta.push(`<span class="badge solid">New</span>`);
